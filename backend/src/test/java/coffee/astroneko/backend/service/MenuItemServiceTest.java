@@ -81,7 +81,7 @@ class MenuItemServiceTest {
     when(menuItemRepository.findById(1L)).thenReturn(Optional.of(menuItem1));
 
     // When
-    Optional<MenuItem> result = menuItemService.getMenuItemById(1L);
+    Optional<MenuItem> result = menuItemService.getMenuItemEntityById(1L);
 
     // Then
     assertTrue(result.isPresent());
@@ -95,7 +95,7 @@ class MenuItemServiceTest {
     when(menuItemRepository.findById(999L)).thenReturn(Optional.empty());
 
     // When
-    Optional<MenuItem> result = menuItemService.getMenuItemById(999L);
+    Optional<MenuItem> result = menuItemService.getMenuItemEntityById(999L);
 
     // Then
     assertFalse(result.isPresent());
@@ -115,7 +115,7 @@ class MenuItemServiceTest {
     );
 
     // When
-    MenuItem result = menuItemService.createMenuItem(createRequest);
+    MenuItem result = menuItemService.createMenuItemEntity(createRequest);
 
     // Then
     assertNotNull(result);
@@ -139,7 +139,7 @@ class MenuItemServiceTest {
     );
 
     // When
-    Optional<MenuItem> result = menuItemService.updateMenuItem(
+    Optional<MenuItem> result = menuItemService.updateMenuItemEntity(
       1L,
       updateRequest
     );
@@ -158,7 +158,7 @@ class MenuItemServiceTest {
     when(menuItemRepository.findById(999L)).thenReturn(Optional.empty());
 
     // When
-    Optional<MenuItem> result = menuItemService.updateMenuItem(
+    Optional<MenuItem> result = menuItemService.updateMenuItemEntity(
       999L,
       updateRequest
     );
@@ -175,7 +175,7 @@ class MenuItemServiceTest {
     when(menuItemRepository.existsById(1L)).thenReturn(true);
 
     // When
-    boolean result = menuItemService.deleteMenuItem(1L);
+    boolean result = menuItemService.deleteMenuItemEntity(1L, true);
 
     // Then
     assertTrue(result);
@@ -189,7 +189,7 @@ class MenuItemServiceTest {
     when(menuItemRepository.existsById(999L)).thenReturn(false);
 
     // When
-    boolean result = menuItemService.deleteMenuItem(999L);
+    boolean result = menuItemService.deleteMenuItemEntity(999L, true);
 
     // Then
     assertFalse(result);

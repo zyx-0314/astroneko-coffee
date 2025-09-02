@@ -29,6 +29,12 @@ public class PurchaseHistory {
   @Column(name = "updated_at", nullable = false)
   private LocalDateTime updatedAt;
 
+  @Column(name = "is_deleted", nullable = false)
+  private Boolean isDeleted = false;
+
+  @Column(name = "deleted_at")
+  private LocalDateTime deletedAt;
+
   // Constructors
   public PurchaseHistory() {
     this.createdAt = LocalDateTime.now();
@@ -133,6 +139,28 @@ public class PurchaseHistory {
 
   public LocalDateTime getUpdatedAt() {
     return updatedAt;
+  }
+
+  public Boolean getIsDeleted() {
+    return isDeleted;
+  }
+
+  public void setIsDeleted(Boolean isDeleted) {
+    this.isDeleted = isDeleted;
+    this.updatedAt = LocalDateTime.now();
+    if (isDeleted) {
+      this.deletedAt = LocalDateTime.now();
+    } else {
+      this.deletedAt = null;
+    }
+  }
+
+  public LocalDateTime getDeletedAt() {
+    return deletedAt;
+  }
+
+  public void setDeletedAt(LocalDateTime deletedAt) {
+    this.deletedAt = deletedAt;
   }
 
   public void setUpdatedAt(LocalDateTime updatedAt) {

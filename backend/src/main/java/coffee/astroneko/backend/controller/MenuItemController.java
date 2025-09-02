@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,20 +27,16 @@ public class MenuItemController {
    */
 
   @GetMapping("/expose/menu")
-  public ResponseEntity<Page<MenuItemResponse>> getPublicMenu(
+  public ResponseEntity<List<MenuItemResponse>> getPublicMenu(
     @RequestParam(required = false) ItemType type,
     @RequestParam(defaultValue = "0") int page,
     @RequestParam(defaultValue = "10") int size,
     @RequestParam(defaultValue = "name") String sortBy,
     @RequestParam(defaultValue = "asc") String sortDir
   ) {
-    Page<MenuItemResponse> menuItems = menuItemService.getPublicMenuItems(
-      type,
-      page,
-      size,
-      sortBy,
-      sortDir
-    );
+    List<MenuItemResponse> menuItems = menuItemService
+      .getPublicMenuItems(type, page, size, sortBy, sortDir)
+      .toList();
 
     return ResponseEntity.ok(menuItems);
   }
@@ -90,7 +85,7 @@ public class MenuItemController {
    */
 
   @GetMapping("/secure/menu")
-  public ResponseEntity<Page<MenuItemResponse>> getAllMenuItems(
+  public ResponseEntity<List<MenuItemResponse>> getAllMenuItems(
     @RequestParam(required = false) ItemType type,
     @RequestParam(required = false) Boolean inStock,
     @RequestParam(required = false) Boolean isOnSale,
@@ -100,16 +95,18 @@ public class MenuItemController {
     @RequestParam(defaultValue = "name") String sortBy,
     @RequestParam(defaultValue = "asc") String sortDir
   ) {
-    Page<MenuItemResponse> menuItems = menuItemService.getMenuItems(
-      type,
-      inStock,
-      isOnSale,
-      isCombo,
-      page,
-      size,
-      sortBy,
-      sortDir
-    );
+    List<MenuItemResponse> menuItems = menuItemService
+      .getMenuItems(
+        type,
+        inStock,
+        isOnSale,
+        isCombo,
+        page,
+        size,
+        sortBy,
+        sortDir
+      )
+      .toList();
 
     return ResponseEntity.ok(menuItems);
   }

@@ -1,69 +1,76 @@
 package coffee.astroneko.backend.util;
 
+import coffee.astroneko.backend.config.JwtProperties;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
 import java.util.Date;
 import javax.crypto.SecretKey;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
 public class JwtUtil {
 
-  @Value("${app.jwt.secret:mySecretKey}")
-  private String jwtSecret;
+  private final JwtProperties jwtProperties;
 
-  @Value("${app.jwt.expiration:86400000}") // 24 hours
-  private int jwtExpirationMs;
+  public JwtUtil(JwtProperties jwtProperties) {
+    this.jwtProperties = jwtProperties;
+  }
 
   private SecretKey getSigningKey() {
-    return Keys.hmacShaKeyFor(jwtSecret.getBytes());
+    return Keys.hmacShaKeyFor(jwtProperties.getSecret().getBytes());
   }
 
   public String generateJwtToken(String email, String role, Long userId) {
+    // Use compact builder with HS256 signature via secret bytes for broader compatibility
     return Jwts.builder()
-      .subject(email)
       .claim("role", role)
       .claim("userId", userId)
-      .issuedAt(new Date())
-      .expiration(new Date((new Date()).getTime() + jwtExpirationMs))
+      // prefer explicit claims to avoid deprecated convenience setters
+      .claim(Claims.SUBJECT, email)
+      .claim(Claims.ISSUED_AT, new Date())
+      .claim(
+        Claims.EXPIRATION,
+        new Date((new Date()).getTime() + jwtProperties.getExpiration())
+      )
+      // choose the signWith(Key) overload so we don't reference the deprecated SignatureAlgorithm
       .signWith(getSigningKey())
       .compact();
   }
 
-  public String getEmailFromJwtToken(String token) {
+  private Claims parseClaims(String token) {
+    // Use the modern parser API: verifyWith(...) + parseSignedClaims(...) + getPayload()
+    // verifyWith accepts a SecretKey (HMAC) or PublicKey (RSA/EC) as appropriate.
     return Jwts.parser()
       .verifyWith(getSigningKey())
       .build()
       .parseSignedClaims(token)
-      .getPayload()
-      .getSubject();
+      .getPayload();
+  }
+
+  public String getEmailFromJwtToken(String token) {
+    return parseClaims(token).getSubject();
   }
 
   public String getRoleFromJwtToken(String token) {
-    return Jwts.parser()
-      .verifyWith(getSigningKey())
-      .build()
-      .parseSignedClaims(token)
-      .getPayload()
-      .get("role", String.class);
+    Object val = parseClaims(token).get("role");
+    return val != null ? val.toString() : null;
   }
 
   public Long getUserIdFromJwtToken(String token) {
-    return Jwts.parser()
-      .verifyWith(getSigningKey())
-      .build()
-      .parseSignedClaims(token)
-      .getPayload()
-      .get("userId", Long.class);
+    Object val = parseClaims(token).get("userId");
+    if (val instanceof Number) {
+      return ((Number) val).longValue();
+    }
+    try {
+      return Long.valueOf(String.valueOf(val));
+    } catch (Exception e) {
+      return null;
+    }
   }
 
   public boolean validateJwtToken(String authToken) {
     try {
-      Jwts.parser()
-        .verifyWith(getSigningKey())
-        .build()
-        .parseSignedClaims(authToken);
+      parseClaims(authToken);
       return true;
     } catch (MalformedJwtException e) {
       System.err.println("Invalid JWT token: " + e.getMessage());

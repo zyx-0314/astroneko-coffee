@@ -15,8 +15,10 @@ import org.springframework.test.context.TestPropertySource;
 @DataJpaTest
 @TestPropertySource(
   properties = {
-    "spring.datasource.url=jdbc:h2:mem:testdb",
+    "spring.datasource.url=jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE",
     "spring.jpa.hibernate.ddl-auto=create-drop",
+    // Ensure Hibernate does not globally quote identifiers during these repository tests
+    "spring.jpa.properties.hibernate.globally_quoted_identifiers=false",
   }
 )
 class MenuItemRepositoryTest {

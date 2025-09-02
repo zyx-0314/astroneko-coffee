@@ -97,8 +97,8 @@ public class StaffService {
   public List<StaffResponse> getAllStaff() {
     // Get all non-client roles (exclude CLIENT role)
     List<User.Role> staffRoles = Arrays.asList(
-      User.Role.CASHIER,
-      User.Role.HELPER,
+      User.Role.CLIENT,
+      User.Role.CLIENT,
       User.Role.COOK,
       User.Role.BARISTA,
       User.Role.MANAGER,

@@ -15,7 +15,7 @@ public class MenuItem {
   @Column(nullable = false, length = 100)
   private String name;
 
-  @Column(nullable = false, columnDefinition = "TEXT")
+  @Column(columnDefinition = "TEXT")
   private String description;
 
   @Column(nullable = false)
@@ -25,7 +25,7 @@ public class MenuItem {
   private Double originalPrice;
 
   @Enumerated(EnumType.STRING)
-  @Column(nullable = false, length = 20)
+  @Column(length = 20)
   private ItemType type;
 
   @Column(length = 500)

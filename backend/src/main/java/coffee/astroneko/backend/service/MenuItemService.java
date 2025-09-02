@@ -54,6 +54,98 @@ public class MenuItemService {
     return menuItems.map(MenuItemResponse::from);
   }
 
+  // ---- Backwards-compatible entity-based methods for tests ----
+  public List<MenuItem> getAllMenuItems() {
+    return menuItemRepository.findAll();
+  }
+
+  public Optional<MenuItem> getMenuItemEntityById(Long id) {
+    return menuItemRepository.findById(id);
+  }
+
+  @Transactional
+  public MenuItem createMenuItemEntity(CreateMenuItemRequest request) {
+    MenuItem menuItem = new MenuItem();
+    menuItem.setName(request.getName());
+    menuItem.setDescription(request.getDescription());
+    menuItem.setPrice(request.getPrice());
+    menuItem.setOriginalPrice(request.getOriginalPrice());
+    menuItem.setType(request.getType());
+    menuItem.setImage(request.getImage());
+    menuItem.setTags(request.getTags());
+    menuItem.setInStock(
+      request.getInStock() != null ? request.getInStock() : true
+    );
+    menuItem.setIsOnSale(
+      request.getIsOnSale() != null ? request.getIsOnSale() : false
+    );
+    menuItem.setIsCombo(
+      request.getIsCombo() != null ? request.getIsCombo() : false
+    );
+
+    MenuItem savedMenuItem = menuItemRepository.save(menuItem);
+    return savedMenuItem;
+  }
+
+  @Transactional
+  public Optional<MenuItem> updateMenuItemEntity(
+    Long id,
+    UpdateMenuItemRequest request
+  ) {
+    return menuItemRepository
+      .findById(id)
+      .map(menuItem -> {
+        if (request.getName() != null) {
+          menuItem.setName(request.getName());
+        }
+        if (request.getDescription() != null) {
+          menuItem.setDescription(request.getDescription());
+        }
+        if (request.getPrice() != null) {
+          menuItem.setPrice(request.getPrice());
+        }
+        if (request.getOriginalPrice() != null) {
+          menuItem.setOriginalPrice(request.getOriginalPrice());
+        }
+        if (request.getType() != null) {
+          menuItem.setType(request.getType());
+        }
+        if (request.getImage() != null) {
+          menuItem.setImage(request.getImage());
+        }
+        if (request.getTags() != null) {
+          menuItem.setTags(request.getTags());
+        }
+        if (request.getInStock() != null) {
+          menuItem.setInStock(request.getInStock());
+        }
+        if (request.getIsOnSale() != null) {
+          menuItem.setIsOnSale(request.getIsOnSale());
+        }
+        if (request.getIsCombo() != null) {
+          menuItem.setIsCombo(request.getIsCombo());
+        }
+
+        MenuItem updatedMenuItem = menuItemRepository.save(menuItem);
+        return updatedMenuItem;
+      });
+  }
+
+  @Transactional
+  public boolean deleteMenuItemEntity(Long id, boolean hardDelete) {
+    if (hardDelete) {
+      if (menuItemRepository.existsById(id)) {
+        menuItemRepository.deleteById(id);
+        return true;
+      }
+      return false;
+    }
+    return deleteMenuItem(id);
+  }
+
+  // Note: entity-based helper methods keep distinct names (createMenuItemEntity, updateMenuItemEntity, etc.).
+  // Removed duplicate alias methods to avoid conflicts with DTO-based API methods.
+
   /**
    * Get all menu items (for public menu)
    */

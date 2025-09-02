@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import coffee.astroneko.backend.dto.request.CreateMenuItemRequest;
 import coffee.astroneko.backend.dto.request.UpdateMenuItemRequest;
-import coffee.astroneko.backend.entity.MenuItem;
+import coffee.astroneko.backend.dto.response.MenuItemResponse;
 import coffee.astroneko.backend.repository.MenuItemRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +24,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
 @AutoConfigureWebMvc
+@SuppressWarnings("resource") // TestRestTemplate usage sometimes triggers a false-positive resource leak warning
 class MenuManagementIntegrationTest {
 
   @Container
@@ -62,13 +63,16 @@ class MenuManagementIntegrationTest {
   @Transactional
   void testFullCrudWorkflow() {
     // 1. Test GET empty menu
-    ResponseEntity<MenuItem[]> emptyResponse = restTemplate.getForEntity(
-      baseUrl + "/api/v1/expose/menu",
-      MenuItem[].class
-    );
+    ResponseEntity<MenuItemResponse[]> emptyResponse =
+      restTemplate.getForEntity(
+        baseUrl + "/api/v1/expose/menu",
+        MenuItemResponse[].class
+      );
     assertEquals(HttpStatus.OK, emptyResponse.getStatusCode());
-    assertNotNull(emptyResponse.getBody());
-    assertEquals(0, emptyResponse.getBody().length);
+    MenuItemResponse[] emptyResponseBody = java.util.Objects.requireNonNull(
+      emptyResponse.getBody()
+    );
+    assertEquals(0, emptyResponseBody.length);
 
     // 2. Test CREATE menu item
     CreateMenuItemRequest createRequest = new CreateMenuItemRequest(
@@ -85,33 +89,44 @@ class MenuManagementIntegrationTest {
       headers
     );
 
-    ResponseEntity<MenuItem> createResponse = restTemplate.postForEntity(
-      baseUrl + "/api/v1/secure/menu",
-      createEntity,
-      MenuItem.class
-    );
+    ResponseEntity<MenuItemResponse> createResponse =
+      restTemplate.postForEntity(
+        baseUrl + "/api/v1/secure/menu",
+        createEntity,
+        MenuItemResponse.class
+      );
     assertEquals(HttpStatus.CREATED, createResponse.getStatusCode());
-    assertNotNull(createResponse.getBody());
-    assertEquals("Espresso", createResponse.getBody().getName());
-    assertEquals(2.50, createResponse.getBody().getPrice());
-    Long createdId = createResponse.getBody().getId();
+    MenuItemResponse createResponseBody = java.util.Objects.requireNonNull(
+      createResponse.getBody()
+    );
+    assertEquals("Espresso", createResponseBody.getName());
+    assertEquals(2.50, createResponseBody.getPrice());
+    Long createdId = createResponseBody.getId();
 
     // 3. Test GET menu with item
-    ResponseEntity<MenuItem[]> menuResponse = restTemplate.getForEntity(
+    ResponseEntity<MenuItemResponse[]> menuResponse = restTemplate.getForEntity(
       baseUrl + "/api/v1/expose/menu",
-      MenuItem[].class
+      MenuItemResponse[].class
     );
     assertEquals(HttpStatus.OK, menuResponse.getStatusCode());
-    assertEquals(1, menuResponse.getBody().length);
-    assertEquals("Espresso", menuResponse.getBody()[0].getName());
+    MenuItemResponse[] menuResponseBody = java.util.Objects.requireNonNull(
+      menuResponse.getBody()
+    );
+    assertEquals(1, menuResponseBody.length);
+    assertNotNull(menuResponseBody[0]);
+    assertEquals("Espresso", menuResponseBody[0].getName());
 
     // 4. Test GET by ID
-    ResponseEntity<MenuItem> getByIdResponse = restTemplate.getForEntity(
-      baseUrl + "/api/v1/secure/menu/" + createdId,
-      MenuItem.class
-    );
+    ResponseEntity<MenuItemResponse> getByIdResponse =
+      restTemplate.getForEntity(
+        baseUrl + "/api/v1/secure/menu/" + createdId,
+        MenuItemResponse.class
+      );
     assertEquals(HttpStatus.OK, getByIdResponse.getStatusCode());
-    assertEquals("Espresso", getByIdResponse.getBody().getName());
+    MenuItemResponse getByIdResponseBody = java.util.Objects.requireNonNull(
+      getByIdResponse.getBody()
+    );
+    assertEquals("Espresso", getByIdResponseBody.getName());
 
     // 5. Test UPDATE
     UpdateMenuItemRequest updateRequest = new UpdateMenuItemRequest(
@@ -126,15 +141,18 @@ class MenuManagementIntegrationTest {
       headers
     );
 
-    ResponseEntity<MenuItem> updateResponse = restTemplate.exchange(
+    ResponseEntity<MenuItemResponse> updateResponse = restTemplate.exchange(
       baseUrl + "/api/v1/secure/menu/" + createdId,
       HttpMethod.PUT,
       updateEntity,
-      MenuItem.class
+      MenuItemResponse.class
     );
     assertEquals(HttpStatus.OK, updateResponse.getStatusCode());
-    assertEquals("Double Espresso", updateResponse.getBody().getName());
-    assertEquals(3.00, updateResponse.getBody().getPrice());
+    MenuItemResponse updateResponseBody = java.util.Objects.requireNonNull(
+      updateResponse.getBody()
+    );
+    assertEquals("Double Espresso", updateResponseBody.getName());
+    assertEquals(3.00, updateResponseBody.getPrice());
 
     // 6. Test DELETE
     ResponseEntity<Void> deleteResponse = restTemplate.exchange(
@@ -146,19 +164,24 @@ class MenuManagementIntegrationTest {
     assertEquals(HttpStatus.NO_CONTENT, deleteResponse.getStatusCode());
 
     // 7. Verify deletion - GET by ID should return 404
-    ResponseEntity<MenuItem> notFoundResponse = restTemplate.getForEntity(
-      baseUrl + "/api/v1/secure/menu/" + createdId,
-      MenuItem.class
-    );
+    ResponseEntity<MenuItemResponse> notFoundResponse =
+      restTemplate.getForEntity(
+        baseUrl + "/api/v1/secure/menu/" + createdId,
+        MenuItemResponse.class
+      );
     assertEquals(HttpStatus.NOT_FOUND, notFoundResponse.getStatusCode());
 
     // 8. Verify menu is empty again
-    ResponseEntity<MenuItem[]> finalMenuResponse = restTemplate.getForEntity(
-      baseUrl + "/api/v1/expose/menu",
-      MenuItem[].class
-    );
+    ResponseEntity<MenuItemResponse[]> finalMenuResponse =
+      restTemplate.getForEntity(
+        baseUrl + "/api/v1/expose/menu",
+        MenuItemResponse[].class
+      );
     assertEquals(HttpStatus.OK, finalMenuResponse.getStatusCode());
-    assertEquals(0, finalMenuResponse.getBody().length);
+    MenuItemResponse[] finalMenuResponseBody = java.util.Objects.requireNonNull(
+      finalMenuResponse.getBody()
+    );
+    assertEquals(0, finalMenuResponseBody.length);
   }
 
   @Test
@@ -189,9 +212,9 @@ class MenuManagementIntegrationTest {
   @Test
   void testNotFoundScenarios() {
     // Test GET by non-existent ID
-    ResponseEntity<MenuItem> getResponse = restTemplate.getForEntity(
+    ResponseEntity<MenuItemResponse> getResponse = restTemplate.getForEntity(
       baseUrl + "/api/v1/secure/menu/999",
-      MenuItem.class
+      MenuItemResponse.class
     );
     assertEquals(HttpStatus.NOT_FOUND, getResponse.getStatusCode());
 
@@ -210,11 +233,11 @@ class MenuManagementIntegrationTest {
       headers
     );
 
-    ResponseEntity<MenuItem> updateResponse = restTemplate.exchange(
+    ResponseEntity<MenuItemResponse> updateResponse = restTemplate.exchange(
       baseUrl + "/api/v1/secure/menu/999",
       HttpMethod.PUT,
       updateEntity,
-      MenuItem.class
+      MenuItemResponse.class
     );
     assertEquals(HttpStatus.NOT_FOUND, updateResponse.getStatusCode());
 

@@ -63,6 +63,12 @@ public class Promo {
   @Column(name = "updated_at", nullable = false)
   private LocalDateTime updatedAt;
 
+  @Column(name = "is_deleted", nullable = false)
+  private Boolean isDeleted = false;
+
+  @Column(name = "deleted_at")
+  private LocalDateTime deletedAt;
+
   // Many-to-many relationship with MenuItems
   @ManyToMany(mappedBy = "promos", fetch = FetchType.LAZY)
   private Set<MenuItem> menuItems;
@@ -300,6 +306,28 @@ public class Promo {
 
   public LocalDateTime getUpdatedAt() {
     return updatedAt;
+  }
+
+  public Boolean getIsDeleted() {
+    return isDeleted;
+  }
+
+  public void setIsDeleted(Boolean isDeleted) {
+    this.isDeleted = isDeleted;
+    this.updatedAt = LocalDateTime.now();
+    if (isDeleted) {
+      this.deletedAt = LocalDateTime.now();
+    } else {
+      this.deletedAt = null;
+    }
+  }
+
+  public LocalDateTime getDeletedAt() {
+    return deletedAt;
+  }
+
+  public void setDeletedAt(LocalDateTime deletedAt) {
+    this.deletedAt = deletedAt;
   }
 
   public void setUpdatedAt(LocalDateTime updatedAt) {
